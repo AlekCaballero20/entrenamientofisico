@@ -8,8 +8,12 @@ function intersect(current, incoming) {
 
 const trainingCategories = ["fuerza", "cardio", "equilibrio"];
 const equipmentAliases = {
+  disco: /\bdiscos?\b/,
+  minitrampolín: /\b(?:mini ?)?trampolin(?:es)?\b/,
+  soga: /\b(?:sogas?|cuerdas? para saltar|comba)\b/,
+  "rodillo de espuma": /\b(?:rodillo(?: de espuma)?|foam roller)\b/,
   mancuernas: /\b(?:mancuernas?|dumbbells?|kit de pesas|pesas ajustables)\b/,
-  "banda elástica": /\b(?:bandas?(?: elasticas?| de resistencia)?|ligas? elasticas?)\b/,
+  "banda elástica": /\b(?:thera ?bands?|bandas?(?: elasticas?| de resistencia)?|ligas? elasticas?)\b/,
   kettlebell: /\b(?:kettlebells?|pesas? rusas?)\b/,
   banco: /\bbanco\b/, silla: /\bsilla\b/, pared: /\bpared\b/
 };
@@ -121,7 +125,7 @@ function compatibleExercises(intent) {
   if (intent.incompatible) return [];
   return Object.values(records).filter(ex =>
     (!trainingCategories.includes(ex.category) || ex.category === intent.category) &&
-    (!trainingCategories.includes(intent.category) || ex.equipment.every(item =>
+    ((!trainingCategories.includes(intent.category) && !ex.equipment.includes("rodillo de espuma")) || ex.equipment.every(item =>
       ["pared", "silla"].includes(item) || intent.availableEquipment.includes(item))) &&
     ex.difficulty <= intent.maxLevel &&
     ex.progression.minimumWeek <= intent.week &&

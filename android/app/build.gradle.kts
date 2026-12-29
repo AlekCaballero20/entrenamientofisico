@@ -31,7 +31,7 @@ val bundleGymos by tasks.registering(Sync::class) {
     dependsOn(downloadFirebaseSdk)
     into(bundledAssets)
     from(webRoot) {
-        include("index.html", "app.js", "styles.css", "db.js", "seed.js", "firebase-sync.js",
+        include("index.html", "app.js", "weekly-plan.js", "styles.css", "db.js", "seed.js", "firebase-sync.js",
             "workout-reminders.js", "manifest.webmanifest", "icons/**", "music/**",
             "functions/exercise-catalog.js", "functions/exercise-identity.js")
         filesMatching("index.html") {
@@ -49,8 +49,8 @@ android {
         applicationId = "com.gymos.entrenamiento"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.15.5"
+        versionCode = 9
+        versionName = "0.15.6"
     }
     signingConfigs {
         create("gymos") {

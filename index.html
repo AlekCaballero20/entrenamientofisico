@@ -40,8 +40,8 @@
   <!-- =========================
        PERFORMANCE / CSS
   ========================== -->
-  <link rel="preload" href="./styles.css?v=0.15.5" as="style" />
-  <link rel="stylesheet" href="./styles.css?v=0.15.5" />
+  <link rel="preload" href="./styles.css?v=0.15.6" as="style" />
+  <link rel="stylesheet" href="./styles.css?v=0.15.6" />
 
   <!-- =========================
        JS (orden: Firebase -> app)
@@ -56,9 +56,10 @@
   <script defer src="./firebase-sync.js?v=0.14.0"></script>
 
   <script defer src="./functions/exercise-identity.js?v=0.13.0"></script>
-  <script defer src="./functions/exercise-catalog.js?v=0.15.0"></script>
+  <script defer src="./functions/exercise-catalog.js?v=0.15.6"></script>
+  <script defer src="./weekly-plan.js?v=0.15.6"></script>
   <script defer src="./workout-reminders.js?v=0.15.4"></script>
-  <script defer src="./app.js?v=0.15.5"></script>
+  <script defer src="./app.js?v=0.15.6"></script>
 
   <!-- =========================
        Service Worker (PWA)
@@ -1180,6 +1181,15 @@
           <button class="icon-btn" type="button" data-close aria-label="Cerrar">✕</button>
         </div>
         <div class="modal__body form">
+          <details class="ai-options" id="weeklyPlan">
+            <summary>Semana sin IA · Cuerpo completo</summary>
+            <div class="form">
+              <p class="muted">3 días de 25 minutos. Elige el equipo que quieras repartir entre los días. Esta plantilla usa solo estas casillas y requiere espacio de pie y en el suelo.</p>
+              <div id="weeklyEquipment" class="form"></div>
+              <button type="button" class="btn btn--primary" id="previewWeek">Ver mi semana sin IA</button>
+            </div>
+          </details>
+          <div id="aiSettings" class="form">
           <p class="muted">Crea un plan de fuerza, cardio, equilibrio o movilidad. Indica qué equipo tienes y qué quieres trabajar.</p>
           <label id="routineAiDaysField" class="field is-hidden">
             <span class="field__label">Días por semana</span>
@@ -1234,12 +1244,13 @@
           <label class="field">
             <span class="field__label">¿Qué quieres trabajar?</span>
             <textarea id="routineAiPrompt" class="input" rows="5" maxlength="1500" required aria-describedby="routineAiContextHelp" placeholder="Describe quién entrenará, su nivel, el objetivo y el equipo disponible."></textarea>
-            <span id="routineAiContextHelp" class="muted">Hasta 1500 caracteres. Crea una rutina por persona para indicar sus necesidades con claridad.</span>
+            <span id="routineAiContextHelp" class="muted">Si pides una semana, podrás elegir cuántos días entrenar. Para usar el catálogo sin conexión a la IA, abre «Semana sin IA» arriba.</span>
           </label>
+          </div>
           <p id="routineAiStatus" class="muted" role="status"></p>
           <div id="routineAiReferences" class="is-hidden"></div>
           <section id="programAiPreview" class="form is-hidden" aria-label="Borrador del programa"></section>
-          <p class="muted">Hasta 10 intentos diarios por cuenta. La IA recibe tu descripción para preparar el borrador.</p>
+          <p id="aiQuota" class="muted">Hasta 10 intentos diarios por cuenta. La IA recibe tu descripción para preparar el borrador.</p>
         </div>
         <div class="modal__foot">
           <button class="btn" type="button" data-close>Cancelar</button>

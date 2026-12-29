@@ -166,3 +166,25 @@ test("valida filtros de entrada y no acepta niveles, semanas o superficies desco
     assert.equal(planner.validOptions(options), false);
   }
 });
+
+test("semana de cuerpo completo: reconoce el equipo y distribuye solo lo confirmado", () => {
+  const week = require("../weekly-plan");
+  const prompt = "Quiero crear una rutina semanal para trabajar todo el cuerpo con todos los elementos que tengo mancuernas, pesas, discos, trampolín, sogas para saltar, theraband, rodillo.";
+  const keys = Object.keys(week.equipment);
+  assert.deepEqual(week.suggest(prompt), keys);
+  assert.deepEqual(week.suggest("sin saltos ni equipo"), []);
+  for (let mask = 0; mask < 2 ** keys.length; mask++) {
+    const selected = keys.filter((_, i) => mask & (1 << i));
+    const { routines } = week.build(selected);
+    assert.equal(routines.length, 3);
+    assert.deepEqual(new Set(routines.flatMap(day => day.equipment)), new Set(selected));
+    for (const day of routines) {
+      assert.equal(seconds(day), 25 * 60);
+      assert.equal(day.exercises.at(-1).restAfter, 0);
+      assert.equal(new Set(day.exercises.map(ex => ex.catalogId)).size, day.exercises.length);
+      for (const region of ["inferior", "tronco", "superior"]) {
+        assert.ok(day.exercises.some(ex => ex.exerciseMeta.bodyRegions.includes(region)));
+      }
+    }
+  }
+});

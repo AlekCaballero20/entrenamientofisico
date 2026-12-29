@@ -22,7 +22,7 @@
     fuerza: "Fuerza", cardio: "Cardio suave", equilibrio: "Equilibrio y coordinación"
   };
   const positions = ["sentado", "acostado", "cuatro_apoyos", "de_pie"];
-  const surfaces = ["colchoneta", "piso", "cama_firme"];
+  const surfaces = ["colchoneta", "piso", "cama_firme", "minitrampolín"];
   const riskTags = ["knee-load", "wrist-load", "hip-deep", "spine-flexion", "spine-extension",
     "spine-rotation", "neck-movement", "ankle-end-range", "balance"];
   const records = {};
@@ -406,6 +406,9 @@
   });
 
   const trainingExercises = [
+    ["sentadilla_disco", "Sentadilla con disco al pecho", "fuerza", "inferior", ["disco"], "de_pie", "cuádriceps y glúteos", "cadera y rodillas", "Sujeta un disco ligero con ambas manos junto al pecho. Lleva la cadera atrás, baja con control y vuelve a subir sin levantar los talones.", ["knee-load", "hip-deep"]],
+    ["paso_trampolin", "Pasos suaves en minitrampolín", "cardio", "inferior", ["minitrampolín"], "de_pie", "piernas", "cadera y tobillos", "Usa un minitrampolín de ejercicio estable con barra fija. Sujeta la barra y transfiere el peso de un pie al otro en el centro, sin saltar. Si no tienes barra, marcha en el piso.", ["balance", "knee-load"], ["minitrampolín"]],
+    ["soga_basica", "Saltos cortos con soga", "cardio", "inferior", ["soga"], "de_pie", "pantorrillas", "tobillos y rodillas", "En piso despejado, gira la soga con las muñecas y da saltos bajos con aterrizaje suave. Para evitar impactos, deja la soga y marcha en el sitio.", ["balance", "knee-load"], ["piso"]],
     ["sentadilla_mancuerna", "Sentadilla con mancuerna al pecho", "fuerza", "inferior", ["mancuernas"], "de_pie", "cuádriceps y glúteos", "cadera y rodillas", "Sostén una mancuerna cerca del pecho. Flexiona caderas y rodillas hasta una profundidad cómoda y empuja el suelo al subir.", ["knee-load", "hip-deep"]],
     ["bisagra_mancuernas", "Peso muerto rumano con mancuernas", "fuerza", "inferior", ["mancuernas"], "de_pie", "glúteos e isquiotibiales", "cadera", "Con rodillas suaves, lleva la cadera hacia atrás y baja las mancuernas cerca de las piernas. Vuelve a erguirte sin arquear la espalda."],
     ["press_suelo_mancuernas", "Press de pecho con mancuernas en el suelo", "fuerza", "superior", ["mancuernas"], "acostado", "pectoral y tríceps", "hombros y codos", "Boca arriba, baja los brazos con control hasta que los tríceps toquen el suelo suavemente. Empuja hacia arriba con las muñecas alineadas."],
@@ -445,6 +448,14 @@
         : undefined
     });
   }
+
+  add({
+    id: "rodillo_pantorrillas", name: "Rodillo de espuma en pantorrillas",
+    category: "recuperacion", position: "sentado", equipment: ["rodillo de espuma"],
+    muscles: ["pantorrillas"], joints: ["tobillo"], bodyRegions: ["inferior"],
+    phase: "cierre", riskTags: ["wrist-load"],
+    instructions: ["Siéntate con las manos apoyadas detrás y apoya la pantorrilla sobre un rodillo blando. Desliza suavemente unos centímetros, lejos de huesos y articulaciones. Cambia de pierna a los 10 segundos y evita zonas dolorosas."]
+  });
 
   function normalizeName(value) {
     return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();

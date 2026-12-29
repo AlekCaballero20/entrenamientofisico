@@ -2882,7 +2882,7 @@ function renderExerciseReferences(container, references) {
 function openRoutineAiModal(isProgram = false) {
   const sync = window.FirebaseSync;
   const user = sync?.currentUser;
-  if (!user || !sync.app?.functions) {
+  if (!user) {
     toast("Generador no disponible", "Inicia sesión y verifica tu conexión para usar la IA.", "warn");
     return;
   }
@@ -2928,10 +2928,92 @@ function openRoutineAiModal(isProgram = false) {
   submit.disabled = false;
   status.textContent = "";
 
+  function showProgram(data, isCurrent) {
+    const name = el("input", { class:"input", type:"text", maxlength:"100", value:data.name });
+    preview.replaceChildren(
+      el("label", { class:"field" }, [
+        el("span", { class:"field__label", text:"Nombre del programa" }), name
+      ]),
+      ...data.routines.map(routine => el("details", { class:"ai-options" }, [
+        el("summary", { text:`${routine.name} · ${routineDurationLabel(routine)}` }),
+        el("ul", {}, routine.exercises.map(exercise => el("li", { text:exercise.name }))),
+        el("p", { class:"muted", text:(routine.generationNotes || []).join(" ") })
+      ]))
+    );
+    renderExerciseReferences(references, data.exerciseReferences);
+    preview.classList.remove("is-hidden");
+    save.classList.remove("is-hidden");
+    status.textContent = `Borrador listo · ${data.routines.length} día(s) por semana.`;
+    save.onclick = () => {
+      if (!isCurrent() || save.classList.contains("is-hidden")) return;
+      if (!name.value.trim()) {
+        status.textContent = "Ponle un nombre al programa.";
+        name.focus();
+        return;
+      }
+      const program = createProgram(name.value, data.routines);
+      closeModal("#modalRoutineAi");
+      toast("Programa creado", program.name, "ok");
+      scheduleRender();
+    };
+    name.focus({ preventScroll:true });
+    status.scrollIntoView({ block:"start" });
+  }
+
+  const week = $("#weeklyPlan");
+  const equipment = $("#weeklyEquipment");
+  week.inert = false;
+  week.open = false;
+  function showWeek() {
+    const local = week.open;
+    for (const field of [$("#aiSettings"), $("#aiQuota"), submit]) field.classList.toggle("is-hidden", local);
+    prompt.required = !local;
+    $("#modalRoutineAiTitle").textContent = local ? "Crear programa semanal" : isProgram ? "Crear programa con IA" : "Crear rutina con IA";
+    style.onchange();
+    if (!local) return;
+    const suggested = $("#routineAiNoEquipment").checked ? [] : GymWeek.suggest(prompt.value);
+    equipment.replaceChildren(...Object.entries(GymWeek.equipment).map(([value, [label]]) =>
+      el("label", { class:"check" }, [
+        el("input", { type:"checkbox", value, checked:suggested.includes(value) }),
+        el("span", { text:label })
+      ])
+    ));
+    if (prompt.value.trim()) status.textContent = "Confirma el equipo. La plantilla no interpreta tu descripción ni los filtros de IA.";
+  }
+  week.ontoggle = () => {
+    if (!modal.hidden) showWeek();
+  };
+  showWeek();
+  equipment.onchange = () => {
+    style.onchange();
+    status.textContent = "Actualiza la vista previa para revisar el cambio.";
+  };
+  $("#previewWeek").onclick = () => {
+    const selected = Array.from(equipment.querySelectorAll("input:checked"), input => input.value);
+    showProgram(GymWeek.build(selected), () => week.open && !modal.hidden && sync.currentUser?.uid === user.uid);
+    status.textContent = "Semana sin IA · 3 días de 25 min con pausas. Revisa cada día antes de guardar.";
+  };
+
   const generate = async event => {
     event.preventDefault();
     if (submit.disabled) return;
+    if (week.open) return;
     const description = prompt.value.trim();
+    if (!isProgram && /\b(?:semanal|semanales|por semana|a la semana|para (?:una|la) semana)\b/.test(GymCatalog.normalizeName(description))) {
+      const requestedMinutes = minutes.value;
+      const filters = Array.from($("#aiSettings").querySelectorAll("details input, details select"))
+        .map(input => [input, input.value, input.checked]);
+      openRoutineAiModal(true);
+      for (const [input, value, checked] of filters) {
+        input.value = value;
+        input.checked = checked;
+      }
+      prompt.value = description;
+      minutes.value = requestedMinutes;
+      status.textContent = "Para una semana, elige los días y genera el programa o abre Semana sin IA.";
+      daysInput.focus();
+      return;
+    }
     if (!description) {
       status.textContent = "Describe brevemente qué quieres trabajar.";
       prompt.focus();
@@ -2945,6 +3027,7 @@ function openRoutineAiModal(isProgram = false) {
     const days = daysInput.value ? Number(daysInput.value) : null;
     const daily = isProgram && style.value === "daily";
     style.disabled = true;
+    week.inert = true;
     renderExerciseReferences(references);
     status.textContent = isProgram ? "Preparando tu programa semanal…" : "Preparando tu rutina…";
     const isCurrent = () => !modal.hidden && form.onsubmit === generate &&
@@ -2971,34 +3054,7 @@ function openRoutineAiModal(isProgram = false) {
           status.textContent = "El generador no devolvió el programa completo. Intenta de nuevo.";
           return;
         }
-        const name = el("input", { class:"input", type:"text", maxlength:"100", value:data.name });
-        preview.replaceChildren(
-          el("label", { class:"field" }, [
-            el("span", { class:"field__label", text:"Nombre del programa" }), name
-          ]),
-          ...data.routines.map(routine => el("details", { class:"ai-options" }, [
-            el("summary", { text:`${routine.name} · ${routineDurationLabel(routine)}` }),
-            el("ul", {}, routine.exercises.map(exercise => el("li", { text:exercise.name }))),
-            el("p", { class:"muted", text:(routine.generationNotes || []).join(" ") })
-          ]))
-        );
-        renderExerciseReferences(references, data.exerciseReferences);
-        preview.classList.remove("is-hidden");
-        save.classList.remove("is-hidden");
-        status.textContent = `Borrador listo · ${data.routines.length} día(s) por semana.`;
-        save.onclick = () => {
-          if (!isCurrent() || save.classList.contains("is-hidden")) return;
-          if (!name.value.trim()) {
-            status.textContent = "Ponle un nombre al programa.";
-            name.focus();
-            return;
-          }
-          const program = createProgram(name.value, data.routines);
-          closeModal("#modalRoutineAi");
-          toast("Programa creado", program.name, "ok");
-          scheduleRender();
-        };
-        name.focus();
+        showProgram(data, isCurrent);
         return;
       }
       closeModal("#modalRoutineAi");
@@ -3015,10 +3071,17 @@ function openRoutineAiModal(isProgram = false) {
       const code = error.code?.replace(/^functions\//, "");
       status.textContent = knownCodes.includes(code) && error.message !== code
         ? error.message
-        : "No pudimos conectar con el generador. Intenta más tarde.";
+        : "La IA no está disponible. Puedes preparar una semana con el catálogo de la app.";
+      if (!knownCodes.includes(code) || code === "unavailable") {
+        status.appendChild(el("button", { type:"button", class:"btn", text:"Abrir semana sin IA", onclick: () => {
+          week.open = true;
+          week.scrollIntoView({ block:"start" });
+        } }));
+      }
     } finally {
       if (isCurrent()) {
         submit.disabled = false;
+        week.inert = false;
         style.disabled = !isProgram;
       }
     }
