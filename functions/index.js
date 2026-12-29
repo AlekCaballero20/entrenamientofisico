@@ -250,11 +250,11 @@ exports.generateRoutine = onCall({
     const intent = resolveIntent(prompt, options, selection.constraints || {});
     const candidatesForIntent = compatibleExercises(intent);
     const usedIds = new Set();
-    function buildDay(ids) {
+    function buildDay(ids, daysLeft = 1) {
       const proposedIds = Array.isArray(ids) ? ids : [];
       let selected;
       try {
-        selected = selectExercises(candidatesForIntent, intent, proposedIds, daily ? null : minutes, usedIds);
+        selected = selectExercises(candidatesForIntent, intent, proposedIds, daily ? null : minutes, usedIds, daysLeft);
     } catch (error) {
       throw new HttpsError("failed-precondition", error.message, { reason: "unsupported" });
     }
@@ -287,7 +287,7 @@ exports.generateRoutine = onCall({
     const program = {
       name: String(selection.programName || "").trim().slice(0, 100) || "Programa semanal",
       routines: selection.days.map((day, index) => ({
-        ...buildDay(day.exerciseIds),
+        ...buildDay(day.exerciseIds, selection.days.length - index),
         name: `Día ${index + 1} · ${day.focus.trim().slice(0, 80)}`
       }))
     };

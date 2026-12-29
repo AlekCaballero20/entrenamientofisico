@@ -155,3 +155,18 @@ test("diferencia valoración de salud y restricciones fuera del catálogo", asyn
   await assert.rejects(loadHandler([], "unsupported", { unavailableRequirement: "trabajo dentro de una piscina" }).handler(request()), error =>
     error.code === "failed-precondition" && error.details?.reason === "unsupported");
 });
+
+test("reparte el equipo solicitado en la semana aunque el proveedor solo proponga fuerza", async () => {
+  const { handler } = loadHandler([], "ok", {
+    days: ["A", "B", "C"].map(focus => ({ focus, exerciseIds: ["curl_mancuernas"] }))
+  });
+  const req = request();
+  req.data = {
+    prompt: "Rutina semanal para todo el cuerpo con todos los elementos que tengo: mancuernas, pesas, discos, trampolín, sogas para saltar, theraband, rodillo.",
+    days: 3, minutes: 25
+  };
+  const result = await handler(req);
+  const equipment = result.routines.flatMap(day => day.equipment);
+  assert.deepEqual(new Set(equipment), new Set(["mancuernas", "disco", "minitrampolín", "soga", "banda elástica", "rodillo de espuma"]));
+  assert.equal(result.routines.filter(day => day.equipment.includes("minitrampolín") || day.equipment.includes("soga")).length, 2);
+});

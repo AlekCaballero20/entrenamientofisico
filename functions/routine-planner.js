@@ -108,8 +108,12 @@ function resolveIntent(prompt, options = {}, interpretation = {}) {
   const excludedEquipment = (interpretation.excludedEquipment || [])
     .filter(value => typeof value === "string").map(normalizeEquipment);
   const availableEquipment = Object.keys(equipmentAliases).filter(item => equipmentAliases[item].test(text));
+  const category = options.category || inferCategory(text);
+  // El equipo se reparte entre ejercicios. Los filtros obligatorios siguen aplicando a cada uno.
+  const distributeEquipment = !options.category && category === "fuerza" &&
+    /\btod[oa]s? (?:l[oa]s? |mis? )?(?:elementos|equipos?|implementos|material|aparatos|accesorios)\b/.test(text);
   return {
-    category: options.category || inferCategory(text),
+    category, distributeEquipment,
     availableEquipment: [...new Set([...availableEquipment, ...requiredEquipment])],
     requiredPositions, requiredSurfaces, excludedRiskTags: [...excludedRiskTags],
     noEquipment: !!options.noEquipment || /sin equipo|sin material|sin elementos/.test(text),
@@ -124,7 +128,8 @@ function resolveIntent(prompt, options = {}, interpretation = {}) {
 function compatibleExercises(intent) {
   if (intent.incompatible) return [];
   return Object.values(records).filter(ex =>
-    (!trainingCategories.includes(ex.category) || ex.category === intent.category) &&
+    (!trainingCategories.includes(ex.category) || ex.category === intent.category ||
+      (intent.distributeEquipment && ex.category === "cardio" && ex.equipment.length > 0)) &&
     ((!trainingCategories.includes(intent.category) && !ex.equipment.includes("rodillo de espuma")) || ex.equipment.every(item =>
       ["pared", "silla"].includes(item) || intent.availableEquipment.includes(item))) &&
     ex.difficulty <= intent.maxLevel &&
@@ -157,7 +162,7 @@ function scoreExercise(ex, intent) {
   return score;
 }
 
-function selectExercises(candidates, intent, proposedIds, minutes, usedIds = new Set()) {
+function selectExercises(candidates, intent, proposedIds, minutes, usedIds = new Set(), daysLeft = 1) {
   if (intent.incompatible) throw new Error("Las restricciones de posición o superficie se contradicen. Revisa el texto y los filtros obligatorios para elegir una combinación compatible.");
   const proposals = new Set(Array.isArray(proposedIds) ? proposedIds : []);
   const training = trainingCategories.includes(intent.category);
@@ -184,9 +189,26 @@ function selectExercises(candidates, intent, proposedIds, minutes, usedIds = new
     if (ex && !selected.some(item => item.id === ex.id)) selected.push(ex);
   };
   const opener = training && daily ? null : ranked.find(ex => ex.phase === "inicio");
-  const closer = training && ranked.filter(ex => ex.category === intent.category).length >= count - 1
-    ? null : ranked.find(ex => ex.phase === "cierre");
+  const recovery = intent.distributeEquipment && ranked.find(ex => ex.phase === "cierre" &&
+    ex.equipment.some(item => intent.availableEquipment.includes(item)) && !usedIds.has(ex.id));
+  const closer = recovery || (training && ranked.filter(ex => ex.category === intent.category).length >= count - 1
+    ? null : ranked.find(ex => ex.phase === "cierre"));
   append(opener);
+  if (intent.distributeEquipment) {
+    const covered = new Set([...usedIds].flatMap(id => records[id]?.equipment || []));
+    const remaining = intent.availableEquipment.filter(item => !covered.has(item) &&
+      ranked.some(ex => ex.equipment.includes(item)));
+    let slots = Math.ceil(remaining.length / daysLeft) - (recovery ? 1 : 0);
+    for (const item of remaining) {
+      if (slots <= 0) break;
+      if (covered.has(item)) continue;
+      const match = ranked.find(ex => ex.equipment.includes(item));
+      if (match.phase === "cierre" || selected.length >= count - (closer ? 1 : 0)) continue;
+      append(match);
+      slots--;
+      match.equipment.forEach(value => covered.add(value));
+    }
+  }
   if (intent.fullBody) {
     for (const region of ["inferior", "tronco", "superior"]) {
       if (selected.length >= count - (closer ? 1 : 0)) break;
